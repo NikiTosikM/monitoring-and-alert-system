@@ -1,0 +1,37 @@
+services:
+  metrics-collector:
+    build: metrics_collector/
+    command: uv run --no-sync python src/main.py
+    env_file:
+      - metrics_collector/.env
+    depends_on:
+      - redis
+
+  event-analyzer:
+    build: event_analyzer/
+    command: uv run --no-sync python src/main.py
+    env_file:
+      - event_analyzer/.env
+    depends_on:
+      - metrics-collector
+
+  notification-sender:
+    build: notification_sender/
+    command: uv run --no-sync python src/main.py
+    env_file:
+      - notification_sender/.env
+    depends_on:
+      - metrics-collector
+
+  redis:
+    image: redis:8.12
+    container_name: redis
+    expose:
+      - 6379
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+
+volumes:
+  redis_data:
